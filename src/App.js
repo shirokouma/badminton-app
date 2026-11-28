@@ -51,7 +51,8 @@ function makeBestGame(
   relationshipHistory,
   courtGroupHistory,
   playCounts,
-  playCountSpreadLimit = 2
+  playCountSpreadLimit = 2,
+  useRateForPairing = true
 ) {
   if (waitingMembers.length < 4) return null;
 
@@ -192,7 +193,7 @@ function makeBestGame(
             );
             const rateDiffPenalty = Math.abs(teamARate - teamBRate);
 
-            const rateBalancePenalty = rateDiffPenalty * 50;
+            const rateBalancePenalty = useRateForPairing ? rateDiffPenalty * 50 : 0;
 
             const score =
               zeroPlayPenalty * 10000000 +
@@ -211,7 +212,7 @@ function makeBestGame(
                 courtGroupPenalty === 0 ? "同じ4人回避" : null,
                 pairDuplicatePenalty === 0 ? "ペア重複回避" : null,
                 opponentPenalty === 0 ? "対戦重複回避" : null,
-                `レート差${rateDiffPenalty}`,
+                useRateForPairing ? `レート差${rateDiffPenalty}` : "レート未参照",
               ].filter(Boolean);
 
               best = {
@@ -237,52 +238,80 @@ function makeBestGame(
 function pickClosestRateMembers(members, playCounts) {
   if (!Array.isArray(members) || members.length < 4) return [];
 
-  const sorted = [...members].sort((a, b) => {
-    const rateDiff = getMemberRate(a) - getMemberRate(b);
-    if (rateDiff !== 0) return rateDiff;
-    return (playCounts[a.id] || 0) - (playCounts[b.id] || 0);
+  // レート近モード：参加回数を最優先。
+  // 少ない参加回数の層は必ず先に採用し、4人目を決める同列内だけで
+  // レートの近さを比較する。
+  const countGroups = new Map();
+  members.forEach((member) => {
+    const count = playCounts[member.id] || 0;
+    if (!countGroups.has(count)) countGroups.set(count, []);
+    countGroups.get(count).push(member);
   });
 
-  let bestWindow = null;
+  const orderedCounts = [...countGroups.keys()].sort((a, b) => a - b);
+  const fixed = [];
 
-  for (let i = 0; i <= sorted.length - 4; i += 1) {
-    const group = sorted.slice(i, i + 4);
-    const rates = group.map((member) => getMemberRate(member));
-    const rateRange = Math.max(...rates) - Math.min(...rates);
-    const totalPlayCount = group.reduce(
-      (sum, member) => sum + (playCounts[member.id] || 0),
-      0
-    );
-    const maxPlayCount = Math.max(
-      ...group.map((member) => playCounts[member.id] || 0)
-    );
-
-    const candidate = {
-      group,
-      rateRange,
-      totalPlayCount,
-      maxPlayCount,
-      random: Math.random(),
+  const combinations = (items, choose) => {
+    const result = [];
+    const walk = (startIndex, picked) => {
+      if (picked.length === choose) {
+        result.push([...picked]);
+        return;
+      }
+      for (let i = startIndex; i <= items.length - (choose - picked.length); i += 1) {
+        picked.push(items[i]);
+        walk(i + 1, picked);
+        picked.pop();
+      }
     };
+    walk(0, []);
+    return result;
+  };
 
-    if (
-      !bestWindow ||
-      candidate.rateRange < bestWindow.rateRange ||
-      (candidate.rateRange === bestWindow.rateRange &&
-        candidate.maxPlayCount < bestWindow.maxPlayCount) ||
-      (candidate.rateRange === bestWindow.rateRange &&
-        candidate.maxPlayCount === bestWindow.maxPlayCount &&
-        candidate.totalPlayCount < bestWindow.totalPlayCount) ||
-      (candidate.rateRange === bestWindow.rateRange &&
-        candidate.maxPlayCount === bestWindow.maxPlayCount &&
-        candidate.totalPlayCount === bestWindow.totalPlayCount &&
-        candidate.random < bestWindow.random)
-    ) {
-      bestWindow = candidate;
+  const scoreRateCloseness = (group) => {
+    const rates = group.map((member) => getMemberRate(member));
+    const range = Math.max(...rates) - Math.min(...rates);
+    let pairDistance = 0;
+    for (let i = 0; i < rates.length; i += 1) {
+      for (let j = i + 1; j < rates.length; j += 1) {
+        pairDistance += Math.abs(rates[i] - rates[j]);
+      }
     }
+    return { range, pairDistance };
+  };
+
+  for (const count of orderedCounts) {
+    const layer = countGroups.get(count) || [];
+
+    if (fixed.length + layer.length < 4) {
+      fixed.push(...layer);
+      continue;
+    }
+
+    const need = 4 - fixed.length;
+    let best = null;
+
+    for (const selected of combinations(layer, need)) {
+      const group = [...fixed, ...selected];
+      const score = scoreRateCloseness(group);
+      const candidate = { group, ...score, random: Math.random() };
+
+      if (
+        !best ||
+        candidate.range < best.range ||
+        (candidate.range === best.range && candidate.pairDistance < best.pairDistance) ||
+        (candidate.range === best.range &&
+          candidate.pairDistance === best.pairDistance &&
+          candidate.random < best.random)
+      ) {
+        best = candidate;
+      }
+    }
+
+    return best?.group || [...fixed, ...layer].slice(0, 4);
   }
 
-  return bestWindow?.group || [];
+  return fixed.slice(0, 4);
 }
 
 function makeBestMixedGame(
@@ -292,7 +321,8 @@ function makeBestMixedGame(
   relationshipHistory,
   courtGroupHistory,
   playCounts,
-  playCountSpreadLimit = 2
+  playCountSpreadLimit = 2,
+  useRateForPairing = true
 ) {
   const males = waitingMembers.filter((member) => member.gender === "男");
   const females = waitingMembers.filter((member) => member.gender === "女");
@@ -331,6 +361,317 @@ function makeBestMixedGame(
           const group = [maleA, maleB, femaleA, femaleB];
 
           const patterns = [
+            [
+              [maleA, femaleA],
+              [maleB, femaleB],
+            ],
+            [
+              [maleA, femaleB],
+              [maleB, femaleA],
+            ],
+          ];
+
+          for (const [teamA, teamB] of patterns) {
+            const keyA = pairKey(teamA[0], teamA[1]);
+            const keyB = pairKey(teamB[0], teamB[1]);
+            const currentGroupKey = groupKey(group);
+            const groupPlayCounts = group.map(
+              (member) => playCounts[member.id] || 0
+            );
+            const groupMaxPlayCount = Math.max(...groupPlayCounts);
+            const groupMinPlayCount = Math.min(...groupPlayCounts);
+            const groupZeroCount = group.filter(
+              (member) => (playCounts[member.id] || 0) === 0
+            ).length;
+
+            const zeroPlayPenalty = Math.max(0, mustZeroCount - groupZeroCount);
+            const lowPlayPriorityPenalty = group.reduce(
+              (sum, member) =>
+                sum + Math.max(0, (playCounts[member.id] || 0) - lowestPlayCount),
+              0
+            );
+            const normalizedPlayCountSpreadLimit =
+              playCountSpreadLimit === "none"
+                ? 999
+                : Number(playCountSpreadLimit) || 2;
+            const playCountSpreadPenalty = Math.max(
+              0,
+              groupMaxPlayCount -
+                groupMinPlayCount -
+                normalizedPlayCountSpreadLimit
+            );
+
+            const allCourtPairs = getAllPairs(group);
+            const relationshipPenalty = allCourtPairs.reduce(
+              (sum, key) => sum + (relationshipHistory[key] || 0),
+              0
+            );
+            const courtGroupPenalty = courtGroupHistory[currentGroupKey] || 0;
+            const pairDuplicatePenalty =
+              (pairHistory[keyA] || 0) + (pairHistory[keyB] || 0);
+            const opponentPairs = [
+              pairKey(teamA[0], teamB[0]),
+              pairKey(teamA[0], teamB[1]),
+              pairKey(teamA[1], teamB[0]),
+              pairKey(teamA[1], teamB[1]),
+            ];
+            const opponentPenalty = opponentPairs.reduce(
+              (sum, key) => sum + (opponentHistory[key] || 0),
+              0
+            );
+            const teamARate = teamA.reduce(
+              (sum, member) => sum + getMemberRate(member),
+              0
+            );
+            const teamBRate = teamB.reduce(
+              (sum, member) => sum + getMemberRate(member),
+              0
+            );
+            const rateDiffPenalty = Math.abs(teamARate - teamBRate);
+            const rateBalancePenalty = useRateForPairing ? rateDiffPenalty * 50 : 0;
+
+            const score =
+              zeroPlayPenalty * 10000000 +
+              lowPlayPriorityPenalty * 1000000 +
+              playCountSpreadPenalty * 500000 +
+              courtGroupPenalty * 300000 +
+              relationshipPenalty * 80000 +
+              rateBalancePenalty +
+              pairDuplicatePenalty * 10000 +
+              opponentPenalty * 5000 +
+              Math.random();
+
+            if (!best || score < best.score) {
+              const matchReasons = [
+                "ミックス",
+                groupZeroCount > 0 ? "初回参加優先" : "参加回数優先",
+                courtGroupPenalty === 0 ? "同じ4人回避" : null,
+                pairDuplicatePenalty === 0 ? "ペア重複回避" : null,
+                opponentPenalty === 0 ? "対戦重複回避" : null,
+                useRateForPairing ? `レート差${rateDiffPenalty}` : "レート未参照",
+              ].filter(Boolean);
+
+              best = {
+                teamA,
+                teamB,
+                pairKeys: [keyA, keyB],
+                opponentKeys: opponentPairs,
+                relationshipKeys: allCourtPairs,
+                courtGroupKey: currentGroupKey,
+                matchReasons,
+                score,
+              };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+const groupNameOptions = [
+  "初級",
+  "中級",
+  "中上級",
+  "上級",
+  "グループ1",
+  "グループ2",
+  "グループ3",
+  "グループ4",
+  "グループ5",
+  "グループ6",
+  "グループ7",
+  "グループ8",
+];
+
+const genderOptions = ["男", "女", "なし"];
+const rateDisplayOptions = ["なし", "あり"];
+const playCountSpreadOptions = [
+  { label: "1回まで", value: 1, note: "かなり公平" },
+  { label: "2回まで", value: 2, note: "標準" },
+  { label: "3回まで", value: 3, note: "交流優先" },
+  { label: "気にしない", value: "none", note: "レート・ペア重複優先" },
+];
+
+const rankOptions = [
+  "バドミントンのルール知らない",
+  "初心者",
+  "基礎打ちができる",
+  "ゲーム中打ち分けが出来る",
+  "得意技がある",
+  "中級（大会4、5部参加したことがある）",
+  "上級（大会4、5部で優勝したことがある、3部に参加したことがある）",
+  "大会で1部2部で出たことがある",
+  "大会では1部の常連",
+  "全国経験あり",
+];
+
+const rankRateMap = {
+  バドミントンのルール知らない: 2000,
+  初心者: 2300,
+  基礎打ちができる: 2600,
+  ゲーム中打ち分けが出来る: 2900,
+  得意技がある: 3100,
+  "中級（大会4、5部参加したことがある）": 3300,
+  "上級（大会4、5部で優勝したことがある、3部に参加したことがある）": 3500,
+  大会で1部2部で出たことがある: 3700,
+  大会では1部の常連: 3900,
+  全国経験あり: 4100,
+};
+
+const DEFAULT_RATE_CHANGE_BASE = 60;
+
+const DEFAULT_RANK_INITIAL_RATES = { ...rankRateMap };
+
+const DEFAULT_RATE_PROFILES = ["通常", "初級", "中級", "上級"];
+
+const CREATE_CIRCLE_KEY = "232355";
+
+const kanaJumpGroups = [
+  { key: "あ", label: "あ", chars: ["あ", "い", "う", "え", "お"] },
+  { key: "か", label: "か", chars: ["か", "き", "く", "け", "こ", "が", "ぎ", "ぐ", "げ", "ご"] },
+  { key: "さ", label: "さ", chars: ["さ", "し", "す", "せ", "そ", "ざ", "じ", "ず", "ぜ", "ぞ"] },
+  { key: "た", label: "た", chars: ["た", "ち", "つ", "て", "と", "だ", "ぢ", "づ", "で", "ど"] },
+  { key: "な", label: "な", chars: ["な", "に", "ぬ", "ね", "の"] },
+  { key: "は", label: "は", chars: ["は", "ひ", "ふ", "へ", "ほ", "ば", "び", "ぶ", "べ", "ぼ", "ぱ", "ぴ", "ぷ", "ぺ", "ぽ"] },
+  { key: "ま", label: "ま", chars: ["ま", "み", "む", "め", "も"] },
+  { key: "や", label: "や", chars: ["や", "ゆ", "よ"] },
+  { key: "ら", label: "ら", chars: ["ら", "り", "る", "れ", "ろ"] },
+  { key: "わ", label: "わ", chars: ["わ", "を", "ん"] },
+  { key: "英", label: "英", chars: [] },
+  { key: "数", label: "数", chars: [] },
+  { key: "他", label: "他", chars: [] },
+];
+
+function getKanaJumpGroupKey(member) {
+  const text = (member.reading || member.nickname || member.name || "").trim();
+  const first = text.charAt(0).toLowerCase();
+
+  if (!first) return "他";
+
+  if (/^[a-z]$/.test(first)) return "英";
+  if (/^[0-9]$/.test(first)) return "数";
+
+  const group = kanaJumpGroups.find((item) => item.chars.includes(first));
+  return group?.key || "他";
+}
+
+function getFairPlayCountPool(
+  members,
+  playCounts,
+  playCountSpreadLimit,
+  isEnough = (pool) => pool.length >= 4
+) {
+  const sourceMembers = Array.isArray(members) ? members : [];
+
+  if (sourceMembers.length === 0) {
+    return { members: [], effectiveLimit: null, relaxed: false };
+  }
+
+  if (playCountSpreadLimit === "none") {
+    return { members: sourceMembers, effectiveLimit: null, relaxed: false };
+  }
+
+  const configuredLimit = Math.max(0, Number(playCountSpreadLimit) || 0);
+  const counts = sourceMembers.map((member) => playCounts[member.id] || 0);
+  const minimumCount = Math.min(...counts);
+  const maximumCount = Math.max(...counts);
+  const maximumNeededLimit = Math.max(configuredLimit, maximumCount - minimumCount);
+
+  for (let allowedLimit = configuredLimit; allowedLimit <= maximumNeededLimit; allowedLimit += 1) {
+    const pool = sourceMembers.filter(
+      (member) => (playCounts[member.id] || 0) <= minimumCount + allowedLimit
+    );
+
+    if (isEnough(pool)) {
+      return {
+        members: pool,
+        effectiveLimit: allowedLimit,
+        relaxed: allowedLimit > configuredLimit,
+      };
+    }
+  }
+
+  return {
+    members: sourceMembers,
+    effectiveLimit: maximumNeededLimit,
+    relaxed: maximumNeededLimit > configuredLimit,
+  };
+}
+
+
+function getInitialRate(rank) {
+  return rankRateMap[rank] || 3000;
+}
+
+function getMemberRate(member) {
+  if (typeof member.rate === "number") return member.rate;
+  return getInitialRate(member.rank);
+}
+
+function clampRateMove(value) {
+  return Math.max(0, Math.min(180, value));
+}
+
+function calculateRateMove(winnerTeam, loserTeam) {
+  const winnerTotal = winnerTeam.reduce(
+    (sum, member) => sum + getMemberRate(member),
+    0
+  );
+
+  const loserTotal = loserTeam.reduce(
+    (sum, member) => sum + getMemberRate(member),
+    0
+  );
+
+  const diff = Math.abs(winnerTotal - loserTotal);
+  const bonus = Math.floor(diff / 25);
+
+  let move = 60;
+
+  if (winnerTotal < loserTotal) {
+    move = 60 + bonus;
+  }
+
+  if (winnerTotal > loserTotal) {
+    move = 60 - bonus;
+  }
+
+  return clampRateMove(move);
+}
+
+function applyRateToMember(member, change) {
+  return {
+    ...member,
+    rate: getMemberRate(member) + change,
+  };
+}
+
+function normalizeCircleId(value) {
+  return value.trim().toLowerCase();
+}
+
+function getCircledNumber(number) {
+  const circledNumbers = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
+  return circledNumbers[number - 1] || String(number);
+}
+const layoutOptions = {
+  1: [{ id: "one", columns: 1, cells: [1] }],
+  2: [
+    { id: "two-horizontal", columns: 2, cells: [1, 2] },
+    { id: "two-vertical", columns: 1, cells: [1, 2] },
+  ],
+  3: [
+    { id: "three-horizontal", columns: 3, cells: [1, 2, 3] },
+    { id: "three-left", columns: 2, cells: [1, 2, 3, null] },
+    { id: "three-right", columns: 2, cells: [1, 2, null, 3] },
+  ],
+  4: [
+    { id: "four-horizontal", columns: 4, cells: [1, 2, 3, 4] },
+    { id: "four-square", columns: 2, cells: [1, 2, 3, 4] },
+    { id: "fourrns = [
             [
               [maleA, femaleA],
               [maleB, femaleB],

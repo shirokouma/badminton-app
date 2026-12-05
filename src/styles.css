@@ -2683,403 +2683,93 @@ div.authModeButton {
   }
 }
 
-/* 右上×：スクロール画面を下まで移動せず保存確認して閉じる */
-.scrollModalCloseButton {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  float: right;
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  padding: 0;
-  margin: -4px -4px 8px 10px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.98);
-  color: #0f172a;
-  font-size: 28px;
+
+/* 完成13基準：メイン画面からコート使用／未使用を直接切替 */
+.activateCourtButton {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #fff;
+  font-size: 11px;
   font-weight: 900;
-  line-height: 1;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.16);
+  line-height: 1.25;
 }
 
-.scrollModalCloseButton:hover,
-.scrollModalCloseButton:focus-visible {
-  background: #f8fafc;
-  border-color: #94a3b8;
+.activateCourtButton:disabled {
+  opacity: 0.45;
 }
 
-.memberEditCloseButton {
-  top: 4px;
-}
-
-.saveClosePromptOverlay {
-  z-index: 2200;
-}
-
-.saveClosePromptCard {
-  width: min(92vw, 360px);
-  background: white;
-  border-radius: 18px;
-  padding: 22px 18px 18px;
-  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28);
-  text-align: center;
-}
-
-.saveClosePromptCard h2 {
-  margin: 0 0 18px;
-  font-size: 20px;
-  color: #111827;
-}
-
-.saveClosePromptActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.saveClosePromptActions button {
-  min-height: 48px;
-  font-size: 16px;
-  font-weight: 900;
-}
-
-
-/* ===== 完成13統合追加：保留仕様反映 ===== */
-
-/* 体育館形状選択：スマホでも収まりやすい縦長コート簡易図 */
-.gymShapeOption .miniLayout {
-  gap: 3px;
-  margin: 3px 0;
-}
-
-.gymShapeOption .miniCourt,
-.gymShapeOption .miniBlank,
-.legacyShapeOptionGrid .miniCourt,
-.legacyShapeOptionGrid .miniBlank {
-  width: 18px;
-  height: 36px;
-}
-
-.gymShapeOption .miniCourt,
-.legacyShapeOptionGrid .miniCourt {
-  background: #eff6ff;
-  border: 2px solid #1d4ed8;
-  border-radius: 3px;
-}
-
-.gymShapeOption .miniCourt::after,
-.legacyShapeOptionGrid .miniCourt::after {
-  height: 1px;
-  background: #1d4ed8;
-}
-
-.selectedGymShapeOption .miniCourt {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: #fff;
-}
-
-.selectedGymShapeOption .miniCourt::after {
-  background: #fff;
-}
-
-/* 参加人数はスクロールしても常に見える */
-.participantCountSticky {
-  position: sticky;
-  top: 0;
-  z-index: 48;
-  margin: 8px 0;
-  padding: 9px 58px 9px 12px;
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid #dbeafe;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(6px);
-}
-
-/* 空きコート：使用しないスイッチ */
-.courtUseSwitchRow {
-  width: min(100%, 280px);
+.courtUsageSwitchLine {
+  width: min(100%, 320px);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 800;
+  justify-content: center;
+  gap: 7px;
+  margin: 2px auto 8px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
 }
 
-.courtUseSwitch {
+.courtUsageSwitchLabel,
+.courtUsageSwitchOffText {
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.courtUsageSwitchLabel {
+  color: #166534;
+}
+
+.courtUsageSwitchOffText {
+  color: #4b5563;
+}
+
+.courtUsageSwitch {
   position: relative;
-  width: 42px;
+  width: 44px;
+  min-width: 44px;
   height: 24px;
-  min-width: 42px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #cbd5e1;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+  background: #9ca3af;
 }
 
-.courtUseSwitchKnob {
+.courtUsageSwitch.isOn {
+  background: #16a34a;
+}
+
+.courtUsageSwitchKnob {
   position: absolute;
   top: 3px;
   left: 3px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
-}
-
-.courtUseSwitch:active .courtUseSwitchKnob {
-  transform: translateX(2px);
-}
-
-/* 未使用コート：その場で使用可能に戻す */
-.inactiveCourtSlot {
-  min-height: 150px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.useCourtDirectButton {
-  width: auto;
-  max-width: 92%;
-  padding: 7px 10px;
-  border-radius: 10px;
-  background: #1e3a8a;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 900;
-  white-space: normal;
-}
-
-/* 次候補ボタン：組み合わせと休憩の間 */
-.nextCandidateButtonRow {
-  display: flex;
-  justify-content: center;
-  margin: 10px 0 12px;
-}
-
-.nextCandidateButton {
-  width: min(92%, 360px);
-  min-height: 44px;
-  padding: 9px 16px;
-  border-radius: 12px;
-  background: #1e3a8a;
-  color: white;
-  font-size: 15px;
-  font-weight: 900;
-  box-shadow: 0 3px 8px rgba(30, 58, 138, 0.18);
-}
-
-.nextCandidateModalOverlay {
-  z-index: 2100;
-}
-
-.nextCandidateModal {
-  position: relative;
-  width: min(96vw, 980px);
-  max-width: 980px;
-  max-height: 88vh;
-  overflow-y: auto;
-  padding-top: 18px;
-}
-
-.nextCandidateCloseButton {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  float: right;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  margin: -4px -2px 8px 10px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.98);
-  color: #111827;
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.nextLikelyMembersBlock {
-  clear: both;
-  margin: 8px 0 10px;
-  padding: 10px;
-  border-radius: 14px;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-}
-
-.nextLikelyMembersLabel {
-  margin-bottom: 8px;
-  color: #1e3a8a;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.nextLikelyMemberNames {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.nextLikelyMemberNames > span:not(.forecastUnavailable) {
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: white;
-  border: 1px solid #bfdbfe;
-  color: #0f2f6b;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.nextCandidateNote {
-  margin: 8px 0 12px;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.55;
-}
-
-/* 選択済み体育館レイアウトと同じ並びを保つ。横長なら横スクロール、縦長なら縦に並ぶ。 */
-.forecastLayoutViewport {
-  width: 100%;
-  overflow-x: auto;
-  padding: 2px 2px 8px;
-  -webkit-overflow-scrolling: touch;
-}
-
-.forecastCourtGrid {
-  display: grid;
-  gap: 10px;
-  align-items: stretch;
-}
-
-.forecastCourtCard {
-  min-width: 0;
-  padding: 9px;
-  border: 3px solid #86efac;
-  border-radius: 18px;
-  background: #f0fdf4;
-}
-
-.forecastCourtTitle {
-  margin-bottom: 7px;
-  color: #166534;
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1.35;
-}
-
-.forecastGameLayout {
-  display: grid;
-  gap: 6px;
-  padding: 7px;
-  border-radius: 12px;
-  background: white;
-  border: 1px solid #d1d5db;
-}
-
-.forecastTeamRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.forecastPlayerCard {
-  min-width: 0;
-  padding: 8px 5px;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
   background: #fff;
-  color: #173a73;
-  text-align: center;
-  line-height: 1.25;
+  transition: transform 0.15s ease;
 }
 
-.forecastPlayerCard strong {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 13px;
+.courtUsageSwitch.isOn .courtUsageSwitchKnob {
+  transform: translateX(20px);
 }
 
-.forecastPlayerCard small {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 800;
+.courtUsageSwitch:disabled {
+  opacity: 0.45;
 }
 
-.forecastVs {
-  padding: 4px;
-  border-radius: 8px;
-  background: #e5e7eb;
-  color: #111827;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.forecastCourtBlank {
-  min-height: 24px;
-}
-
-.forecastUnusedCourt {
-  min-height: 130px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 14px;
-  color: #94a3b8;
-  background: #f8fafc;
-}
-
-.forecastUnavailable {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-@media (max-width: 520px) {
-  .gymShapeOption {
-    padding: 8px 5px;
+@media (max-width: 420px) {
+  .activateCourtButton {
+    padding: 7px 8px;
+    font-size: 10px;
   }
 
-  .gymShapeOption .miniLayout {
-    transform: scale(0.92);
-    transform-origin: center;
-  }
-
-  .participantCountSticky {
-    top: 0;
-  }
-
-  .nextCandidateModal {
-    width: 96vw;
-    padding: 14px 10px 12px;
-  }
-
-  .forecastCourtGrid {
-    gap: 8px;
-  }
-
-  .forecastCourtCard {
-    padding: 7px;
-  }
-
-  .forecastPlayerCard strong {
-    font-size: 12px;
+  .courtUsageSwitchLine {
+    gap: 5px;
+    padding: 4px 5px;
   }
 }

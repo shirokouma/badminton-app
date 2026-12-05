@@ -671,317 +671,6 @@ const layoutOptions = {
   4: [
     { id: "four-horizontal", columns: 4, cells: [1, 2, 3, 4] },
     { id: "four-square", columns: 2, cells: [1, 2, 3, 4] },
-    { id: "fourrns = [
-            [
-              [maleA, femaleA],
-              [maleB, femaleB],
-            ],
-            [
-              [maleA, femaleB],
-              [maleB, femaleA],
-            ],
-          ];
-
-          for (const [teamA, teamB] of patterns) {
-            const keyA = pairKey(teamA[0], teamA[1]);
-            const keyB = pairKey(teamB[0], teamB[1]);
-            const currentGroupKey = groupKey(group);
-            const groupPlayCounts = group.map(
-              (member) => playCounts[member.id] || 0
-            );
-            const groupMaxPlayCount = Math.max(...groupPlayCounts);
-            const groupMinPlayCount = Math.min(...groupPlayCounts);
-            const groupZeroCount = group.filter(
-              (member) => (playCounts[member.id] || 0) === 0
-            ).length;
-
-            const zeroPlayPenalty = Math.max(0, mustZeroCount - groupZeroCount);
-            const lowPlayPriorityPenalty = group.reduce(
-              (sum, member) =>
-                sum + Math.max(0, (playCounts[member.id] || 0) - lowestPlayCount),
-              0
-            );
-            const normalizedPlayCountSpreadLimit =
-              playCountSpreadLimit === "none"
-                ? 999
-                : Number(playCountSpreadLimit) || 2;
-            const playCountSpreadPenalty = Math.max(
-              0,
-              groupMaxPlayCount -
-                groupMinPlayCount -
-                normalizedPlayCountSpreadLimit
-            );
-
-            const allCourtPairs = getAllPairs(group);
-            const relationshipPenalty = allCourtPairs.reduce(
-              (sum, key) => sum + (relationshipHistory[key] || 0),
-              0
-            );
-            const courtGroupPenalty = courtGroupHistory[currentGroupKey] || 0;
-            const pairDuplicatePenalty =
-              (pairHistory[keyA] || 0) + (pairHistory[keyB] || 0);
-            const opponentPairs = [
-              pairKey(teamA[0], teamB[0]),
-              pairKey(teamA[0], teamB[1]),
-              pairKey(teamA[1], teamB[0]),
-              pairKey(teamA[1], teamB[1]),
-            ];
-            const opponentPenalty = opponentPairs.reduce(
-              (sum, key) => sum + (opponentHistory[key] || 0),
-              0
-            );
-            const teamARate = teamA.reduce(
-              (sum, member) => sum + getMemberRate(member),
-              0
-            );
-            const teamBRate = teamB.reduce(
-              (sum, member) => sum + getMemberRate(member),
-              0
-            );
-            const rateDiffPenalty = Math.abs(teamARate - teamBRate);
-            const rateBalancePenalty = rateDiffPenalty * 50;
-
-            const score =
-              zeroPlayPenalty * 10000000 +
-              lowPlayPriorityPenalty * 1000000 +
-              playCountSpreadPenalty * 500000 +
-              courtGroupPenalty * 300000 +
-              relationshipPenalty * 80000 +
-              rateBalancePenalty +
-              pairDuplicatePenalty * 10000 +
-              opponentPenalty * 5000 +
-              Math.random();
-
-            if (!best || score < best.score) {
-              const matchReasons = [
-                "ミックス",
-                groupZeroCount > 0 ? "初回参加優先" : "参加回数優先",
-                courtGroupPenalty === 0 ? "同じ4人回避" : null,
-                pairDuplicatePenalty === 0 ? "ペア重複回避" : null,
-                opponentPenalty === 0 ? "対戦重複回避" : null,
-                `レート差${rateDiffPenalty}`,
-              ].filter(Boolean);
-
-              best = {
-                teamA,
-                teamB,
-                pairKeys: [keyA, keyB],
-                opponentKeys: opponentPairs,
-                relationshipKeys: allCourtPairs,
-                courtGroupKey: currentGroupKey,
-                matchReasons,
-                score,
-              };
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return best;
-}
-
-const groupNameOptions = [
-  "初級",
-  "中級",
-  "中上級",
-  "上級",
-  "グループ1",
-  "グループ2",
-  "グループ3",
-  "グループ4",
-  "グループ5",
-  "グループ6",
-  "グループ7",
-  "グループ8",
-];
-
-const genderOptions = ["男", "女", "なし"];
-const rateDisplayOptions = ["なし", "あり"];
-const playCountSpreadOptions = [
-  { label: "1回まで", value: 1, note: "かなり公平" },
-  { label: "2回まで", value: 2, note: "標準" },
-  { label: "3回まで", value: 3, note: "交流優先" },
-  { label: "気にしない", value: "none", note: "レート・ペア重複優先" },
-];
-
-const rankOptions = [
-  "バドミントンのルール知らない",
-  "初心者",
-  "基礎打ちができる",
-  "ゲーム中打ち分けが出来る",
-  "得意技がある",
-  "中級（大会4、5部参加したことがある）",
-  "上級（大会4、5部で優勝したことがある、3部に参加したことがある）",
-  "大会で1部2部で出たことがある",
-  "大会では1部の常連",
-  "全国経験あり",
-];
-
-const rankRateMap = {
-  バドミントンのルール知らない: 2000,
-  初心者: 2300,
-  基礎打ちができる: 2600,
-  ゲーム中打ち分けが出来る: 2900,
-  得意技がある: 3100,
-  "中級（大会4、5部参加したことがある）": 3300,
-  "上級（大会4、5部で優勝したことがある、3部に参加したことがある）": 3500,
-  大会で1部2部で出たことがある: 3700,
-  大会では1部の常連: 3900,
-  全国経験あり: 4100,
-};
-
-const DEFAULT_RATE_CHANGE_BASE = 60;
-
-const DEFAULT_RANK_INITIAL_RATES = { ...rankRateMap };
-
-const DEFAULT_RATE_PROFILES = ["通常", "初級", "中級", "上級"];
-
-const CREATE_CIRCLE_KEY = "232355";
-
-const kanaJumpGroups = [
-  { key: "あ", label: "あ", chars: ["あ", "い", "う", "え", "お"] },
-  { key: "か", label: "か", chars: ["か", "き", "く", "け", "こ", "が", "ぎ", "ぐ", "げ", "ご"] },
-  { key: "さ", label: "さ", chars: ["さ", "し", "す", "せ", "そ", "ざ", "じ", "ず", "ぜ", "ぞ"] },
-  { key: "た", label: "た", chars: ["た", "ち", "つ", "て", "と", "だ", "ぢ", "づ", "で", "ど"] },
-  { key: "な", label: "な", chars: ["な", "に", "ぬ", "ね", "の"] },
-  { key: "は", label: "は", chars: ["は", "ひ", "ふ", "へ", "ほ", "ば", "び", "ぶ", "べ", "ぼ", "ぱ", "ぴ", "ぷ", "ぺ", "ぽ"] },
-  { key: "ま", label: "ま", chars: ["ま", "み", "む", "め", "も"] },
-  { key: "や", label: "や", chars: ["や", "ゆ", "よ"] },
-  { key: "ら", label: "ら", chars: ["ら", "り", "る", "れ", "ろ"] },
-  { key: "わ", label: "わ", chars: ["わ", "を", "ん"] },
-  { key: "英", label: "英", chars: [] },
-  { key: "数", label: "数", chars: [] },
-  { key: "他", label: "他", chars: [] },
-];
-
-function getKanaJumpGroupKey(member) {
-  const text = (member.reading || member.nickname || member.name || "").trim();
-  const first = text.charAt(0).toLowerCase();
-
-  if (!first) return "他";
-
-  if (/^[a-z]$/.test(first)) return "英";
-  if (/^[0-9]$/.test(first)) return "数";
-
-  const group = kanaJumpGroups.find((item) => item.chars.includes(first));
-  return group?.key || "他";
-}
-
-function getFairPlayCountPool(
-  members,
-  playCounts,
-  playCountSpreadLimit,
-  isEnough = (pool) => pool.length >= 4
-) {
-  const sourceMembers = Array.isArray(members) ? members : [];
-
-  if (sourceMembers.length === 0) {
-    return { members: [], effectiveLimit: null, relaxed: false };
-  }
-
-  if (playCountSpreadLimit === "none") {
-    return { members: sourceMembers, effectiveLimit: null, relaxed: false };
-  }
-
-  const configuredLimit = Math.max(0, Number(playCountSpreadLimit) || 0);
-  const counts = sourceMembers.map((member) => playCounts[member.id] || 0);
-  const minimumCount = Math.min(...counts);
-  const maximumCount = Math.max(...counts);
-  const maximumNeededLimit = Math.max(configuredLimit, maximumCount - minimumCount);
-
-  for (let allowedLimit = configuredLimit; allowedLimit <= maximumNeededLimit; allowedLimit += 1) {
-    const pool = sourceMembers.filter(
-      (member) => (playCounts[member.id] || 0) <= minimumCount + allowedLimit
-    );
-
-    if (isEnough(pool)) {
-      return {
-        members: pool,
-        effectiveLimit: allowedLimit,
-        relaxed: allowedLimit > configuredLimit,
-      };
-    }
-  }
-
-  return {
-    members: sourceMembers,
-    effectiveLimit: maximumNeededLimit,
-    relaxed: maximumNeededLimit > configuredLimit,
-  };
-}
-
-
-function getInitialRate(rank) {
-  return rankRateMap[rank] || 3000;
-}
-
-function getMemberRate(member) {
-  if (typeof member.rate === "number") return member.rate;
-  return getInitialRate(member.rank);
-}
-
-function clampRateMove(value) {
-  return Math.max(0, Math.min(180, value));
-}
-
-function calculateRateMove(winnerTeam, loserTeam) {
-  const winnerTotal = winnerTeam.reduce(
-    (sum, member) => sum + getMemberRate(member),
-    0
-  );
-
-  const loserTotal = loserTeam.reduce(
-    (sum, member) => sum + getMemberRate(member),
-    0
-  );
-
-  const diff = Math.abs(winnerTotal - loserTotal);
-  const bonus = Math.floor(diff / 25);
-
-  let move = 60;
-
-  if (winnerTotal < loserTotal) {
-    move = 60 + bonus;
-  }
-
-  if (winnerTotal > loserTotal) {
-    move = 60 - bonus;
-  }
-
-  return clampRateMove(move);
-}
-
-function applyRateToMember(member, change) {
-  return {
-    ...member,
-    rate: getMemberRate(member) + change,
-  };
-}
-
-function normalizeCircleId(value) {
-  return value.trim().toLowerCase();
-}
-
-function getCircledNumber(number) {
-  const circledNumbers = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
-  return circledNumbers[number - 1] || String(number);
-}
-const layoutOptions = {
-  1: [{ id: "one", columns: 1, cells: [1] }],
-  2: [
-    { id: "two-horizontal", columns: 2, cells: [1, 2] },
-    { id: "two-vertical", columns: 1, cells: [1, 2] },
-  ],
-  3: [
-    { id: "three-horizontal", columns: 3, cells: [1, 2, 3] },
-    { id: "three-left", columns: 2, cells: [1, 2, 3, null] },
-    { id: "three-right", columns: 2, cells: [1, 2, null, 3] },
-  ],
-  4: [
-    { id: "four-horizontal", columns: 4, cells: [1, 2, 3, 4] },
-    { id: "four-square", columns: 2, cells: [1, 2, 3, 4] },
     { id: "four-left", columns: 3, cells: [1, 2, 3, 4, null, null] },
     { id: "four-right", columns: 3, cells: [1, 2, 3, null, null, 4] },
     { id: "four-center", columns: 3, cells: [1, 2, 3, null, 4, null] },
@@ -1170,7 +859,7 @@ function MiniLayout({ layout }) {
   return (
     <div
       className="miniLayout"
-      style={{ gridTemplateColumns: `repeat(${layout.columns}, 34px)` }}
+      style={{ gridTemplateColumns: `repeat(${layout.columns}, 18px)` }}
     >
       {layout.cells.map((cell, index) =>
         cell ? <MiniCourt key={index} /> : <div key={index} className="miniBlank" />
@@ -1199,6 +888,7 @@ function createGroupObject({
   gymShapeId,
   activeCourtSlots,
   rateDisplay,
+  rateReference = "あり",
   playCountVisible,
   pointRule,
   playCountSpreadLimit = 2,
@@ -1228,6 +918,7 @@ function createGroupObject({
     gymTotalCourtSlots: totalCourtSlots,
     activeCourtSlots: normalizedActiveCourtSlots,
     rateDisplay,
+    rateReference,
     playCountVisible,
     pointRule,
     playCountSpreadLimit,
@@ -1494,6 +1185,7 @@ export default function App() {
   const [createCourtCount, setCreateCourtCount] = useState("");
   const [createLayoutId, setCreateLayoutId] = useState("");
   const [createRateDisplay, setCreateRateDisplay] = useState("");
+  const [createRateReference, setCreateRateReference] = useState("");
   const [createPlayCountVisible, setCreatePlayCountVisible] = useState("");
   const [createPointRule, setCreatePointRule] = useState("");
   const [createPlayCountSpreadLimit, setCreatePlayCountSpreadLimit] = useState("");
@@ -1564,6 +1256,9 @@ export default function App() {
   const [operationHistoryError, setOperationHistoryError] = useState("");
   const [backupRestoreStatus, setBackupRestoreStatus] = useState("");
   const [remoteUpdateNotice, setRemoteUpdateNotice] = useState(null);
+  const [saveClosePrompt, setSaveClosePrompt] = useState(null);
+  const [isNextCandidateModalOpen, setIsNextCandidateModalOpen] = useState(false);
+  const [nextCandidateForecast, setNextCandidateForecast] = useState({ perCourt: {}, topMembers: [] });
   const remoteUpdateNoticeTimerRef = useRef(null);
   const backupFileInputRef = useRef(null);
   const [isLegacyLayoutModalOpen, setIsLegacyLayoutModalOpen] = useState(false);
@@ -1624,6 +1319,7 @@ export default function App() {
   }, [groups, activeGroupId]);
 
   const isViewerMode = userMode === "viewer";
+  const isRateReferenceEnabled = activeGroup?.rateReference !== "なし";
   const isReadingVisible = currentCircle?.defaultReadingDisplay === "あり";
   const viewerUrl = currentCircle ? buildViewerUrl(currentCircle.circleId) : "";
   const hasConfirmingCourt = Object.values(confirmingCourts).some(Boolean);
@@ -2670,6 +2366,7 @@ export default function App() {
     setCreateGroupName("");
     setCreateCourtCount("");
     setCreateLayoutId("");
+    setCreateRateReference("");
     setCreatePlayCountVisible("");
     setCreatePointRule("");
     setCreatePlayCountSpreadLimit("");
@@ -2704,12 +2401,13 @@ export default function App() {
   const goToNextCreateStep = () => {
     const stepIsValid =
       (createStep === 1 && Boolean(createGroupName)) ||
-      (createStep === 2 &&
+      (createStep === 2 && Boolean(createRateReference)) ||
+      (createStep === 3 &&
         Boolean(createGymShapeId) &&
         createActiveCourtSlots.length > 0) ||
-      (createStep === 3 && Boolean(createPlayCountVisible)) ||
-      (createStep === 4 && createPlayCountSpreadLimit !== "") ||
-      (createStep === 5 && Boolean(createPointRule));
+      (createStep === 4 && Boolean(createPlayCountVisible)) ||
+      (createStep === 5 && createPlayCountSpreadLimit !== "") ||
+      (createStep === 6 && Boolean(createPointRule));
 
     if (!stepIsValid) {
       setGroupError(true);
@@ -2717,7 +2415,7 @@ export default function App() {
     }
 
     setGroupError(false);
-    setCreateStep((prevStep) => Math.min(6, prevStep + 1));
+    setCreateStep((prevStep) => Math.min(7, prevStep + 1));
   };
 
   const goToPreviousCreateStep = () => {
@@ -2730,6 +2428,7 @@ export default function App() {
 
     if (
       !createGroupName ||
+      !createRateReference ||
       !gymShape ||
       createActiveCourtSlots.length === 0 ||
       !createPlayCountVisible ||
@@ -2747,6 +2446,7 @@ export default function App() {
       courtCount: String(createActiveCourtSlots.length),
       layoutId: `gym-${gymShape.id}`,
       rateDisplay: currentCircle?.defaultRateDisplay || "あり",
+      rateReference: createRateReference,
       playCountVisible: createPlayCountVisible,
       pointRule: createPointRule,
       playCountSpreadLimit: createPlayCountSpreadLimit,
@@ -3712,6 +3412,53 @@ export default function App() {
   };
 
 
+  const setCourtUsageDirect = async (slotIndex, shouldUse) => {
+    if (!activeGroup || isSyncSaving || isViewerMode) return;
+
+    if (!activeGroup.gymShapeId) {
+      alert("このグループは旧コート配置方式です。体育館形状を設定してから利用してください。");
+      return;
+    }
+
+    const currentSlots = getActiveCourtSlotsForGroup(activeGroup);
+    const currentSlotSet = new Set(currentSlots);
+
+    if (shouldUse) {
+      if (currentSlotSet.has(slotIndex)) return;
+      currentSlotSet.add(slotIndex);
+    } else {
+      if (!currentSlotSet.has(slotIndex)) return;
+      if (activeGroup.courts?.[slotIndex]) {
+        alert("組み合わせが入っているコートは使用停止にできません。先に試合を終了または消してください。");
+        return;
+      }
+      if (currentSlotSet.size <= 1) {
+        alert("使用できるコートは1面以上必要です。");
+        return;
+      }
+      currentSlotSet.delete(slotIndex);
+    }
+
+    const nextActiveSlots = [...currentSlotSet].sort((a, b) => a - b);
+    const nextGroups = groups.map((group) => {
+      if (group.id !== activeGroupId) return group;
+      return {
+        ...group,
+        activeCourtSlots: nextActiveSlots,
+        courtCount: String(nextActiveSlots.length),
+        selectedSwap: null,
+      };
+    });
+
+    setGroups(nextGroups);
+    await saveGroupsToFirestore(nextGroups, activeGroupId, {
+      successMessage: shouldUse
+        ? `コート${getCircledNumber(slotIndex + 1)}を使用可能にしました`
+        : `コート${getCircledNumber(slotIndex + 1)}を未使用にしました`,
+    });
+  };
+
+
   const normalizePlayCountValue = (value) => {
     return Math.max(0, Math.floor(Number(value) || 0));
   };
@@ -4283,6 +4030,58 @@ export default function App() {
       setEditDeleteError("メンバー削除に失敗しました");
     }
   };
+  const requestSaveClose = (target) => {
+    setSaveClosePrompt(target);
+  };
+
+  const confirmSaveClose = async () => {
+    const target = saveClosePrompt;
+    setSaveClosePrompt(null);
+
+    if (target === "participation") {
+      await decideParticipation();
+      return;
+    }
+
+    if (target === "playCount") {
+      await savePlayCounts();
+      return;
+    }
+
+    if (target === "memberEdit") {
+      await saveEditedMember();
+      return;
+    }
+
+    if (target === "adminMemberEdit") {
+      await saveAdminMemberEdit();
+    }
+  };
+
+  const discardSaveClose = () => {
+    const target = saveClosePrompt;
+    setSaveClosePrompt(null);
+
+    if (target === "participation") {
+      closeParticipationModal();
+      return;
+    }
+
+    if (target === "playCount") {
+      closePlayCountModal();
+      return;
+    }
+
+    if (target === "memberEdit") {
+      closeEditMember();
+      return;
+    }
+
+    if (target === "adminMemberEdit") {
+      closeAdminMemberEdit();
+    }
+  };
+
   const handleSwapTap = async (member, location) => {
     if (!member) return;
     if (isCourtSwapMode) return;
@@ -4519,7 +4318,8 @@ export default function App() {
             relationshipHistory,
             courtGroupHistory,
             playCounts,
-            playCountSpreadLimit
+            playCountSpreadLimit,
+            isRateReferenceEnabled
           )
         : makeBestGame(
             candidateMembers,
@@ -4528,7 +4328,8 @@ export default function App() {
             relationshipHistory,
             courtGroupHistory,
             playCounts,
-            playCountSpreadLimit
+            playCountSpreadLimit,
+            isRateReferenceEnabled
           );
 
     if (!game) return;
@@ -6169,6 +5970,125 @@ export default function App() {
     );
   };
 
+
+  const buildPredictedNormalGame = (availableMembers, predictedPlayCounts) => {
+    if (!Array.isArray(availableMembers) || availableMembers.length < 4) return null;
+
+    const fairness = getFairPlayCountPool(
+      availableMembers,
+      predictedPlayCounts,
+      playCountSpreadLimit,
+      (pool) => pool.length >= 4
+    );
+
+    return makeBestGame(
+      fairness.members,
+      pairHistory,
+      opponentHistory,
+      relationshipHistory,
+      courtGroupHistory,
+      predictedPlayCounts,
+      playCountSpreadLimit,
+      isRateReferenceEnabled
+    );
+  };
+
+  const calculateNextCandidateForecast = () => {
+    const perCourt = {};
+
+    activeCourtSlots.forEach((slotIndex) => {
+      const targetCourt = courts[slotIndex];
+      const predictedPlayCounts = { ...playCounts };
+      let availableMembers = [...waitingMembers];
+
+      if (targetCourt) {
+        const finishingMembers = [
+          ...(targetCourt.teamA || []),
+          ...(targetCourt.teamB || []),
+        ];
+        finishingMembers.forEach((member) => {
+          predictedPlayCounts[member.id] = (predictedPlayCounts[member.id] || 0) + 1;
+        });
+        availableMembers = [...availableMembers, ...finishingMembers];
+      }
+
+      perCourt[slotIndex] = buildPredictedNormalGame(
+        availableMembers,
+        predictedPlayCounts
+      );
+    });
+
+    // どのコートが先に終わるか分からないため、各コート予測に最も多く
+    // 登場する人を「次に選ばれそうな候補」として上位4人だけ名前表示する。
+    const frequency = new Map();
+    Object.values(perCourt).forEach((game) => {
+      if (!game) return;
+      [...game.teamA, ...game.teamB].forEach((member) => {
+        const current = frequency.get(member.id) || { member, count: 0 };
+        current.count += 1;
+        frequency.set(member.id, current);
+      });
+    });
+
+    const topMembers = [...frequency.values()]
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        const playDiff = (playCounts[a.member.id] || 0) - (playCounts[b.member.id] || 0);
+        if (playDiff !== 0) return playDiff;
+        return (a.member.nickname || a.member.name || "").localeCompare(
+          b.member.nickname || b.member.name || "",
+          "ja"
+        );
+      })
+      .slice(0, 4)
+      .map((item) => item.member);
+
+    return { perCourt, topMembers };
+  };
+
+  const openNextCandidateModal = () => {
+    setNextCandidateForecast(calculateNextCandidateForecast());
+    setIsNextCandidateModalOpen(true);
+  };
+
+  const renderForecastCourt = (courtNumber, game) => {
+    const slotIndex = courtNumber - 1;
+    return (
+      <div className="forecastCourtCard">
+        <div className="forecastCourtTitle">
+          コート{getCircledNumber(courtNumber)}が最初に終わった場合
+        </div>
+        {game ? (
+          <div className="forecastGameLayout">
+            <div className="forecastTeamRow">
+              {game.teamA.map((member) => (
+                <div key={`forecast-a-${slotIndex}-${member.id}`} className="forecastPlayerCard">
+                  <strong>{member.nickname || member.name}</strong>
+                  {isPlayCountVisible && (
+                    <small>参加{playCounts[member.id] || 0}</small>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="forecastVs">VS</div>
+            <div className="forecastTeamRow">
+              {game.teamB.map((member) => (
+                <div key={`forecast-b-${slotIndex}-${member.id}`} className="forecastPlayerCard">
+                  <strong>{member.nickname || member.name}</strong>
+                  {isPlayCountVisible && (
+                    <small>参加{playCounts[member.id] || 0}</small>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="forecastUnavailable">候補を作るには4人必要です</div>
+        )}
+      </div>
+    );
+  };
+
   const renderCourt = (courtNumber) => {
     const index = courtNumber - 1;
     const court = courts[index];
@@ -6379,19 +6299,37 @@ export default function App() {
                   >
                     ミックス
                   </button>
-                  <button
-                    className="newGameRateCloseButton"
-                    onClick={() => generateCourt(index, "rateClose")}
-                    disabled={
-                      isConfirming ||
-                      isSyncSaving ||
-                      isCourtSwapMode ||
-                      waitingMembers.length < 4
-                    }
-                  >
-                    レートが近い人
-                  </button>
+                  {isRateReferenceEnabled && (
+                    <button
+                      className="newGameRateCloseButton"
+                      onClick={() => generateCourt(index, "rateClose")}
+                      disabled={
+                        isConfirming ||
+                        isSyncSaving ||
+                        isCourtSwapMode ||
+                        waitingMembers.length < 4
+                      }
+                    >
+                      レートが近い人
+                    </button>
+                  )}
                 </div>
+                {activeGroup?.gymShapeId && (
+                  <div className="courtUseSwitchRow">
+                    <span>使用しない</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked="false"
+                      className="courtUseSwitch"
+                      onClick={() => setCourtUsageDirect(index, false)}
+                      disabled={isSyncSaving || isCourtSwapMode}
+                      aria-label={`コート${courtNumber}を使用しない`}
+                    >
+                      <span className="courtUseSwitchKnob" />
+                    </button>
+                  </div>
+                )}
                 {canUndoCourtAction && (
                   <button
                     className="courtUndoButton"
@@ -6428,6 +6366,16 @@ export default function App() {
   }) => {
     return (
       <div className={`newMemberBox ${isEdit ? "editMode" : "registerMode"}`}>
+        {isEdit && (
+          <button
+            type="button"
+            className="scrollModalCloseButton memberEditCloseButton"
+            onClick={() => requestSaveClose("memberEdit")}
+            aria-label="メンバー編集を閉じる"
+          >
+            ×
+          </button>
+        )}
         <h3>{isEdit ? "メンバー編集" : "メンバー新規登録"}</h3>
 
         <label>
@@ -6739,12 +6687,12 @@ export default function App() {
 
         <div className="createWizardProgress">
           <div className="createWizardProgressText">
-            {createStep <= 5 ? `${createStep} / 5` : "確認"}
+            {createStep <= 6 ? `${createStep} / 6` : "確認"}
           </div>
           <div className="createWizardProgressBar">
             <div
               className="createWizardProgressFill"
-              style={{ width: `${Math.min(createStep, 5) * 20}%` }}
+              style={{ width: `${Math.min(createStep, 6) * (100 / 6)}%` }}
             />
           </div>
         </div>
@@ -6774,6 +6722,39 @@ export default function App() {
 
         {createStep === 2 && (
           <section className="card createWizardCard">
+            <h2>組み合わせでレートを参照しますか？</h2>
+            <p className="createWizardDescription">
+              「参照しない」ではレートを組み合わせ判定から外し、参加回数と、まだ一緒にプレーしていない人を優先します。勝敗を確定したレート記録は通常どおり内部で更新します。
+            </p>
+            <div className="optionGrid">
+              {["参照する", "参照しない"].map((option) => {
+                const value = option === "参照する" ? "あり" : "なし";
+                return (
+                  <button
+                    key={option}
+                    onClick={() => {
+                      setCreateRateReference(value);
+                      setGroupError(false);
+                    }}
+                    className={
+                      createRateReference === value
+                        ? "option selectedOption"
+                        : "option"
+                    }
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+            {groupError && !createRateReference && (
+              <p className="errorText">選択してください</p>
+            )}
+          </section>
+        )}
+
+        {createStep === 3 && (
+          <section className="card createWizardCard">
             <h2>体育館全体のコート配置</h2>
             <p className="createWizardDescription">
               上から体育館全体の形を選び、下の図で今日使うコートだけをタップしてください。
@@ -6791,6 +6772,7 @@ export default function App() {
                   onClick={() => selectCreateGymShape(shape.id)}
                 >
                   <strong>{shape.label}</strong>
+                  <MiniLayout layout={shape} />
                   <span>{shape.totalCourts}面</span>
                 </button>
               ))}
@@ -6842,7 +6824,7 @@ export default function App() {
           </section>
         )}
 
-        {createStep === 3 && (
+        {createStep === 4 && (
           <section className="card createWizardCard">
             <h2>参加回数を表示しますか？</h2>
             <div className="optionGrid">
@@ -6869,7 +6851,7 @@ export default function App() {
           </section>
         )}
 
-        {createStep === 4 && (
+        {createStep === 5 && (
           <section className="card createWizardCard">
             <h2>参加回数の差を何回まで許可しますか？</h2>
             <p className="pointRuleDescription">
@@ -6900,7 +6882,7 @@ export default function App() {
           </section>
         )}
 
-        {createStep === 5 && (
+        {createStep === 6 && (
           <section className="card createWizardCard">
             <h2>何点制ですか？</h2>
             <p className="pointRuleDescription">
@@ -6928,11 +6910,12 @@ export default function App() {
           </section>
         )}
 
-        {createStep === 6 && (
+        {createStep === 7 && (
           <section className="card createWizardCard createConfirmCard">
             <h2>この内容で作成しますか？</h2>
             <div className="createConfirmList">
               <div><span>グループ名</span><strong>{createGroupName}</strong></div>
+              <div><span>レート参照</span><strong>{createRateReference === "なし" ? "参照しない" : "参照する"}</strong></div>
               <div><span>体育館</span><strong>{getGymShapeById(createGymShapeId)?.label}</strong></div>
               <div><span>使用コート</span><strong>{createActiveCourtSlots.map((slot) => getCircledNumber(slot + 1)).join(" ")}</strong></div>
               <div><span>使用面数</span><strong>{createActiveCourtSlots.length}面</strong></div>
@@ -6950,7 +6933,7 @@ export default function App() {
             </button>
           )}
 
-          {createStep < 6 ? (
+          {createStep < 7 ? (
             <button className="createNextButton" onClick={goToNextCreateStep}>
               次へ
             </button>
@@ -7212,6 +7195,15 @@ export default function App() {
                   <div key={`unused-${index}`} className="courtBlank inactiveCourtSlot">
                     <span>{getCircledNumber(cell)}</span>
                     <small>未使用</small>
+                    {!isViewerMode && (
+                      <button
+                        className="useCourtDirectButton"
+                        onClick={() => setCourtUsageDirect(slotIndex, true)}
+                        disabled={isSyncSaving}
+                      >
+                        コートを使用する
+                      </button>
+                    )}
                   </div>
                 );
               }
@@ -7220,6 +7212,87 @@ export default function App() {
             })
           : courts.map((_, index) => renderCourt(index + 1))}
       </div>
+
+      <div className="nextCandidateButtonRow">
+        <button className="nextCandidateButton" onClick={openNextCandidateModal}>
+          次候補を見る ▼
+        </button>
+      </div>
+
+      {isNextCandidateModalOpen && (
+        <div className="modalOverlay nextCandidateModalOverlay">
+          <div className="modal nextCandidateModal">
+            <button
+              type="button"
+              className="nextCandidateCloseButton"
+              onClick={() => setIsNextCandidateModalOpen(false)}
+              aria-label="次候補を閉じる"
+            >
+              ×
+            </button>
+            <h2>次の組み合わせ予想</h2>
+
+            <div className="nextLikelyMembersBlock">
+              <div className="nextLikelyMembersLabel">次に選ばれそうな候補</div>
+              <div className="nextLikelyMemberNames">
+                {nextCandidateForecast.topMembers.length > 0 ? (
+                  nextCandidateForecast.topMembers.map((member) => (
+                    <span key={`likely-${member.id}`}>
+                      {member.nickname || member.name}
+                    </span>
+                  ))
+                ) : (
+                  <span className="forecastUnavailable">予測できる候補がまだありません</span>
+                )}
+              </div>
+            </div>
+
+            <p className="nextCandidateNote">
+              各コートが一番最初に終わったと仮定した予想です。実際の結果や参加状況で変わります。
+            </p>
+
+            <div className="forecastLayoutViewport">
+              <div
+                className="forecastCourtGrid"
+                style={{
+                  gridTemplateColumns: displayLayout
+                    ? `repeat(${displayLayout.columns}, minmax(210px, 1fr))`
+                    : "repeat(2, minmax(210px, 1fr))",
+                  minWidth: displayLayout && displayLayout.columns >= 3
+                    ? `${displayLayout.columns * 220}px`
+                    : "100%",
+                }}
+              >
+                {displayLayout
+                  ? displayLayout.cells.map((cell, layoutIndex) => {
+                      if (!cell) {
+                        return <div key={`forecast-blank-${layoutIndex}`} className="forecastCourtBlank" />;
+                      }
+                      const slotIndex = cell - 1;
+                      if (!activeCourtSlotSet.has(slotIndex)) {
+                        return (
+                          <div key={`forecast-unused-${layoutIndex}`} className="forecastCourtBlank forecastUnusedCourt">
+                            <span>{getCircledNumber(cell)}</span>
+                            <small>未使用</small>
+                          </div>
+                        );
+                      }
+                      return (
+                        <React.Fragment key={`forecast-court-${cell}`}>
+                          {renderForecastCourt(cell, nextCandidateForecast.perCourt[slotIndex])}
+                        </React.Fragment>
+                      );
+                    })
+                  : activeCourtSlots.map((slotIndex) => (
+                      <React.Fragment key={`forecast-court-${slotIndex + 1}`}>
+                        {renderForecastCourt(slotIndex + 1, nextCandidateForecast.perCourt[slotIndex])}
+                      </React.Fragment>
+                    ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="card">
   <div className="sectionHeader restSectionTitleRow">
@@ -7333,6 +7406,14 @@ export default function App() {
       {isPlayCountModalOpen && (
         <div className="modalOverlay">
           <div className="modal">
+            <button
+              type="button"
+              className="scrollModalCloseButton"
+              onClick={() => requestSaveClose("playCount")}
+              aria-label="参加回数変更を閉じる"
+            >
+              ×
+            </button>
             <h2>参加回数変更</h2>
 
             <div className="playCountSpreadModalBlock">
@@ -8111,6 +8192,14 @@ export default function App() {
       {selectedAdminMember && (
         <div className="modalOverlay">
           <div className="modal">
+            <button
+              type="button"
+              className="scrollModalCloseButton"
+              onClick={() => requestSaveClose("adminMemberEdit")}
+              aria-label="メンバー編集を閉じる"
+            >
+              ×
+            </button>
             <h2>メンバー編集・削除</h2>
 
             <label>
@@ -8350,9 +8439,29 @@ export default function App() {
         </div>
       )}
 
+      {saveClosePrompt && (
+        <div className="modalOverlay saveClosePromptOverlay">
+          <div className="saveClosePromptCard" role="dialog" aria-modal="true">
+            <h2>変更を保存しますか？</h2>
+            <div className="saveClosePromptActions">
+              <button onClick={confirmSaveClose}>はい</button>
+              <button className="subButton" onClick={discardSaveClose}>いいえ</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isParticipationModalOpen && (
         <div className="modalOverlay">
           <div className="modal">
+            <button
+              type="button"
+              className="scrollModalCloseButton"
+              onClick={() => requestSaveClose("participation")}
+              aria-label="参加メンバー選択を閉じる"
+            >
+              ×
+            </button>
             <h2>参加メンバー選択</h2>
 
             <input
@@ -8361,7 +8470,7 @@ export default function App() {
               placeholder="検索：名前・読み方"
             />
 
-            <p className="participantCount participantCountEmphasis">
+            <p className="participantCount participantCountEmphasis participantCountSticky">
               参加メンバー：{tempSelectedIds.length}人
             </p>
 
